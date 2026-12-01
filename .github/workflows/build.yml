@@ -1,4 +1,4 @@
-name: Build Vid Klipzo Pro APK
+Build Vid Klipzo Pro APK
 
 on:
   push:
@@ -20,9 +20,4 @@ jobs:
         run: |
           flutter pub get
           find /home/runner/.pub-cache -name "build.gradle" -exec sed -i "s/proguard-android.txt/proguard-android-optimize.txt/g" {} +
-          flutter build apk --release
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Vid-Klipzo-Pro-APK
-          path: build/app/outputs/flutter-apk/app-release.apk
+          flutter build apk 
