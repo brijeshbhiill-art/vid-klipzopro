@@ -26,6 +26,15 @@ jobs:
           flutter-version: '3.24.0'
           channel: 'stable'
 
+      - name: Backup code and generate Android project if missing
+        run: |
+          mkdir -p /tmp/klipzo_backup
+          cp lib/main.dart /tmp/klipzo_backup/main.dart
+          cp pubspec.yaml /tmp/klipzo_backup/pubspec.yaml
+          flutter create --platforms=android --org com.vidklipzo.app .
+          cp /tmp/klipzo_backup/main.dart lib/main.dart
+          cp /tmp/klipzo_backup/pubspec.yaml pubspec.yaml
+
       - name: Install dependencies
         run: flutter pub get
 
