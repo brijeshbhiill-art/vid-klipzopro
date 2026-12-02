@@ -36,6 +36,23 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Fix Java and Kotlin JVM target mismatch
+        run: |
+          python3 - << 'EOF'
+          from pathlib import Path
+          import re
+
+          for p in Path("android").rglob("build.gradle*"):
+              text = p.read_text(encoding="utf-8", errors="ignore")
+              original = text
+              text = re.sub(r"JavaVersion\.VERSION_1_8", "JavaVersion.VERSION_17", text)
+              text = re.sub(r'jvmTarget\s*=\s*["\']?1\.8["\']?', 'jvmTarget = "17"', text)
+              text = re.sub(r"jvmTarget\.set\(JvmTarget\.JVM_1_8\)", "jvmTarget.set(JvmTarget.JVM_17)", text)
+              if text != original:
+                  p.write_text(text, encoding="utf-8")
+                  print("Updated:", p)
+          EOF
+
       - name: Build Release APK
         run: flutter build apk --release
 
@@ -44,3 +61,4 @@ jobs:
         with:
           name: vid-klipzo-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+￼
