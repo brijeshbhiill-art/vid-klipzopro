@@ -2,8 +2,7 @@ name: Build Vid Klipzo APK
 
 on:
   push:
-    branches:
-      - main
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -17,23 +16,22 @@ jobs:
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
+          distribution: 'temurin'
           java-version: '17'
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.0'
           channel: 'stable'
 
       - name: Backup code and generate Android project if missing
         run: |
           mkdir -p /tmp/klipzo_backup
-          cp lib/main.dart /tmp/klipzo_backup/main.dart
-          cp pubspec.yaml /tmp/klipzo_backup/pubspec.yaml
-          flutter create --platforms=android --org com.vidklipzo.app .
-          cp /tmp/klipzo_backup/main.dart lib/main.dart
-          cp /tmp/klipzo_backup/pubspec.yaml pubspec.yaml
+          cp -r lib pubspec.yaml /tmp/klipzo_backup/
+          if [ ! -d "android" ]; then
+            flutter create --project-name vid_klipzopro --platforms=android .
+          fi
+          cp -rf /tmp/klipzo_backup/* .
 
       - name: Install dependencies
         run: flutter pub get
@@ -44,5 +42,5 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: vid-klipzo-apk
+          name: vid-klipzo-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
