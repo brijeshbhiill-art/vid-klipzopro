@@ -1,7 +1,174 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
-import 'youtube_api_service.dart';
+
+class YouTubeVideoItem {
+  final String videoId;
+  final String title;
+  final String channelTitle;
+
+  const YouTubeVideoItem({
+    required this.videoId,
+    required this.title,
+    required this.channelTitle,
+  });
+
+  String get embedUrl => 'https://www.youtube.com/embed/$videoId';
+}
+
+class YouTubeApiService {
+  static const String apiKey = 'YOUR_YOUTUBE_DATA_API_V3_KEY';
+  static const String _baseUrl = 'https://www.googleapis.com/youtube/v3';
+
+  static Future<List<YouTubeVideoItem>> fetchTrendingIndia({
+    int maxResults = 15,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/videos').replace(
+      queryParameters: {
+        'part': 'snippet',
+        'chart': 'mostPopular',
+        'regionCode': 'IN',
+        'maxResults': '$maxResults',
+        'key': apiKey,
+      },
+    );
+
+    final response = await http.get(uri);
+    if (response.statusCode != 200) {
+      throw Exception('Trending error: ${response.statusCode}');
+    }
+
+    final data = json.decode(response.body) as Map<String, dynamic>;
+    final items = (data['items'] as List<dynamic>? ?? []);
+
+    return items
+        .map((item) {
+          final snippet = item['snippet'] as Map<String, dynamic>? ?? {};
+          return YouTubeVideoItem(
+            videoId: item['id']?.toString() ?? '',
+            title: _cleanText(snippet['title']?.toString() ?? 'YouTube Video'),
+            channelTitle: snippet['channelTitle']?.toString() ?? 'Channel',
+          );
+        })
+        .where((v) => v.videoId.isNotEmpty)
+        .toList();
+  }
+
+  static Future<List<YouTubeVideoItem>> searchVideos({
+    required String query,
+    int maxResults = 15,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/search').replace(
+      queryParameters: {
+        'part': 'snippet',
+        'type': 'video',
+        'q': query,
+        'maxResults': '$maxResults',
+        'key': apiKey,
+      },
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+
+class YouTubeVideoItem {
+  final String videoId;
+  final String title;
+  final String channelTitle;
+
+  const YouTubeVideoItem({
+    required this.videoId,
+    required this.title,
+    required this.channelTitle,
+  });
+
+  String get embedUrl => 'https://www.youtube.com/embed/$videoId';
+}
+
+class YouTubeApiService {
+  static const String apiKey = 'YOUR_YOUTUBE_DATA_API_V3_KEY';
+  static const String _baseUrl = 'https://www.googleapis.com/youtube/v3';
+
+  static Future<List<YouTubeVideoItem>> fetchTrendingIndia({
+    int maxResults = 15,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/videos').replace(
+      queryParameters: {
+        'part': 'snippet',
+        'chart': 'mostPopular',
+        'regionCode': 'IN',
+        'maxResults': '$maxResults',
+        'key': apiKey,
+      },
+    );
+
+    final response = await http.get(uri);
+    if (response.statusCode != 200) {
+      throw Exception('Trending error: ${response.statusCode}');
+    }
+
+    final data = json.decode(response.body) as Map<String, dynamic>;
+    final items = (data['items'] as List<dynamic>? ?? []);
+
+    return items
+        .map((item) {
+          final snippet = item['snippet'] as Map<String, dynamic>? ?? {};
+          return YouTubeVideoItem(
+            videoId: item['id']?.toString() ?? '',
+            title: _cleanText(snippet['title']?.toString() ?? 'YouTube Video'),
+            channelTitle: snippet['channelTitle']?.toString() ?? 'Channel',
+          );
+        })
+        .where((v) => v.videoId.isNotEmpty)
+        .toList();
+  }
+
+  static Future<List<YouTubeVideoItem>> searchVideos({
+    required String query,
+    int maxResults = 15,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/search').replace(
+      queryParameters: {
+        'part': 'snippet',
+        'type': 'video',
+        'q': query,
+        'maxResults': '$maxResults',
+        'key': apiKey,
+      },
+    );
+
+    final response = await http.get(uri);
+    if (response.statusCode != 200) {
+      throw Exception('Search error: ${response.statusCode}');
+    }
+
+    final data = json.decode(response.body) as Map<String, dynamic>;
+    final items = (data['items'] as List<dynamic>? ?? []);
+
+    return items
+        .map((item) {
+          final idMap = item['id'] as Map<String, dynamic>? ?? {};
+          final snippet = item['snippet'] as Map<String, dynamic>? ?? {};
+          return YouTubeVideoItem(
+            videoId: idMap['videoId']?.toString() ?? '',
+            title: _cleanText(snippet['title']?.toString() ?? 'YouTube Video'),
+            channelTitle: snippet['channelTitle']?.toString() ?? 'Channel',
+          );
+        })
+        .where((v) => v.videoId.isNotEmpty)
+        .toList();
+  }
+
+  static String _cleanText(String s) {
+    return s
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#39;', "'")
+        .replaceAll('&amp;', '&');
+  }
+}
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -183,193 +350,8 @@ class _MainAppShellState extends State<MainAppShell> {
       ),
     );
   }
-}
-import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:webview_flutter/webview_flutter.dart';
-import 'youtube_api_service.dart';
-
-void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(const VidKlipzoApp());
-}
-
-class VidKlipzoApp extends StatelessWidget {
-  const VidKlipzoApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Klipzo',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: const Color(0xFF0A0D18),
-        primaryColor: const Color(0xFF00E5FF),
-      ),
-      home: const MainAppShell(),
-    );
-  }
-}
-
-class MainAppShell extends StatefulWidget {
-  const MainAppShell({super.key});
-
-  @override
-  State<MainAppShell> createState() => _MainAppShellState();
-}
-
-class _MainAppShellState extends State<MainAppShell> {
-  int _currentIndex = 0;
-  bool _isProUser = false;
-  String _userName = 'Klipzo User';
-  String _userEmail = 'user@klipzo.app';
-  final List<String> _savedVideos = [];
-  final List<String> _likedVideos = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _loadPrefs();
-  }
-
-  Future<void> _loadPrefs() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    setState(() {
-      _userName = prefs.getString('vid_klipzo_user_name') ?? 'Klipzo User';
-      _userEmail = prefs.getString('vid_klipzo_user_email') ?? 'user@klipzo.app';
-      _isProUser = prefs.getBool('vid_klipzo_is_pro') ?? false;
-    });
-  }
-
-re<void> _updateProfile(String name, String email) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('vid_klipzo_user_name', name);
-    await prefs.setString('vid_klipzo_user_email', email);
-    if (!mounted) return;
-    setState(() {
-      _userName = name;
-      _userEmail = email;
-    });
-  }
-
-  Future<void> _togglePro(bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('vid_klipzo_is_pro', value);
-    if (!mounted) return;
-    setState(() => _isProUser = value);
-  }
-
-  void _toggleSaved(String title) {
-    setState(() {
-      if (_savedVideos.contains(title)) {
-        _savedVideos.remove(title);
-      } else {
-        _savedVideos.insert(0, title);
-      }
-    });
-  }
-
-  void _toggleLiked(String title) {
-    setState(() {
-      if (_likedVideos.contains(title)) {
-        _likedVideos.remove(title);
-      } else {
-        _likedVideos.insert(0, title);
-      }
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final tabs = [
-      HomeTabScreen(
-        isProUser: _isProUser,
-        savedVideos: _savedVideos,
-        likedVideos: _likedVideos,
-        onToggleSave: _toggleSaved,
-        onToggleLike: _toggleLiked,
-      ),
-      ShortsTabScreen(
-        onLike: _toggleLiked,
-        onSave: _toggleSaved,
-      ),
-      LibraryTabScreen(
-        savedVideos: _savedVideos,
-        likedVideos: _likedVideos,
-      ),
-      ProfileTabScreen(
-        name: _userName,
-        email: _userEmail,
-        isProUser: _isProUser,
-        onSaveProfile: _updateProfile,
-        onTogglePro: _togglePro,
-      ),
-    ];
-final navItems = [
-      {'icon': Icons.home_rounded, 'label': 'Home', 'color': const Color(0xFF00E5FF)},
-      {'icon': Icons.bolt_rounded, 'label': 'Shorts', 'color': const Color(0xFFFF2E93)},
-      {'icon': Icons.video_library_rounded, 'label': 'Library', 'color': const Color(0xFFFFC107)},
-      {'icon': Icons.person_rounded, 'label': 'Profile', 'color': const Color(0xFF00E676)},
-    ];
-
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(-0.4, -0.95),
-            radius: 1.1,
-            colors: [
-              Color(0xFF4A1966),
-              Color(0xFF141833),
-              Color(0xFF0A0D18),
-            ],
-            stops: [0.0, 0.45, 1.0],
-          ),
-        ),
-        child: SafeArea(child: tabs[_currentIndex]),
-      ),
-      bottomNavigationBar: Container(
-        height: 62,
-        decoration: const BoxDecoration(
-          color: Color(0xFF091326),
-          border: Border(top: BorderSide(color: Color(0xFF1E2D4A))),
-        ),
-        child: Row(
-          children: List.generate(navItems.length, (i) {
-            final active = _currentIndex == i;
-            final color = navItems[i]['color'] as Color;
-            return Expanded(
-              child: InkWell(
-                onTap: () => setState(() => _currentIndex = i),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      navItems[i]['icon'] as IconData,
-                      size: 22,
-                      color: active ? color : Colors.white54,
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      navItems[i]['label'] as String,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: active ? FontWeight.bold : FontWeight.w500,
-                        color: active ? color : Colors.white54,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }),
-        ),
-      ),
-    );
-  }
 } 
-class HomeTabScreen extends StatefulWidget {
+ class HomeTabScreen extends StatefulWidget {
   final bool isProUser;
   final List<String> savedVideos;
   final List<String> likedVideos;
@@ -881,3 +863,4 @@ class ProfileTabScreen extends StatelessWidget {
     );
   }
 }
+
