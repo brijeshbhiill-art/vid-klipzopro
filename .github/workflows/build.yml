@@ -28,15 +28,32 @@ jobs:
       - name: Create Android platform files if missing
         run: flutter create --platforms=android --project-name vid_klipzopro .
 
-      - name: Update Android Gradle Plugin version
+      - name: Update Android Gradle & Jetifier settings
         run: |
           python3 -c '
           from pathlib import Path
+          import re
+
           for p in [Path("android/settings.gradle"), Path("android/settings.gradle.kts"), Path("android/build.gradle"), Path("android/build.gradle.kts")]:
               if p.exists():
                   txt = p.read_text()
                   txt = txt.replace("8.1.0", "8.2.1")
                   p.write_text(txt)
+
+          gp = Path("android/gradle.properties")
+          if gp.exists():
+              txt = gp.read_text()
+              if "android.enableJetifier=" in txt:
+                  txt = re.sub(r"android\.enableJetifier=.*", "android.enableJetifier=false", txt)
+              else:
+                  txt += "\nandroid.enableJetifier=false\n"
+              gp.write_text(txt)
+
+          gw = Path("android/gradle/wrapper/gradle-wrapper.properties")
+          if gw.exists():
+              txt = gw.read_text()
+              txt = re.sub(r"distributionUrl=.*", r"distributionUrl=https\\://services.gradle.org/distributions/gradle-8.7-bin.zip", txt)
+              gw.write_text(txt)
           '
 
       - name: Get dependencies
