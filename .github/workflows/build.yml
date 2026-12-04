@@ -28,6 +28,17 @@ jobs:
       - name: Create Android platform files if missing
         run: flutter create --platforms=android --project-name vid_klipzopro .
 
+      - name: Update Android Gradle Plugin version
+        run: |
+          python3 -c '
+          from pathlib import Path
+          for p in [Path("android/settings.gradle"), Path("android/settings.gradle.kts"), Path("android/build.gradle"), Path("android/build.gradle.kts")]:
+              if p.exists():
+                  txt = p.read_text()
+                  txt = txt.replace("8.1.0", "8.2.1")
+                  p.write_text(txt)
+          '
+
       - name: Get dependencies
         run: flutter pub get
 
